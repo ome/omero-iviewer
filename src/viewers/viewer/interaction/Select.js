@@ -103,12 +103,8 @@ class Select extends Interaction {
         }, this);
         if (ids.length > 0) this.regions_.setProperty(ids, "selected", false);
 
-        // Hide the ShapeEditPopup
-        this.regions_.viewer_.viewer_.getOverlays().forEach(o => {
-            if (o.hideShapeEditPopup) {
-                o.hideShapeEditPopup();
-            }
-        });
+        // Hide any open ShapeEditPopup
+        this.regions_.closeVeiwerPopups();
     }
 
     /**
