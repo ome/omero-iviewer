@@ -725,23 +725,23 @@ export default class RegionsList extends EventSubscriber {
             roi_ids = [];
             this.regions_info.data.forEach(roi => roi_ids.push(roi.id));
         }
-        // TODO: We don't want to load Tags for too many ROIs - could do batches?!
-        if (roi_ids.length > 500) {
-            console.log(`Too many ROIs (${roi_ids.length}) to load Tags!`)
-            return;
-        }
+
+        // Process ROI IDs in batches to avoid large requests
+        let batch_size = 500;
+        let batch = roi_ids.splice(0, batch_size);
+        let remaining = roi_ids.length;
 
         // on focus, we load existing Tags
         var properties = {
             "server" : this.context.server,
-            "uri" : this.context.getPrefixedURI(IVIEWER) +"/link_annotations/?roi=" + roi_ids.join("&roi="),
+            "uri" : this.context.getPrefixedURI(IVIEWER) +"/link_annotations/?roi=" + batch.join("&roi="),
             "method" : 'GET',
             "headers" : {"X-CSRFToken" : Misc.getCookie("csrftoken")},
             "success": (rsp)=>{
                 let rsp_json = JSON.parse(rsp);
 
                 // clear existing tags, create lists...
-                roi_ids.forEach(roi_id => {
+                batch.forEach(roi_id => {
                     this.roi_tags[roi_id] = [];
                 });
 
@@ -761,7 +761,13 @@ export default class RegionsList extends EventSubscriber {
                     }
                     this.roi_tags[roi_id].push(tag);
                 });
-                this.roi_tags_loaded = true;
+
+                if (remaining > 0) {
+                    // Recursively load remaining ROI tags
+                    this.loadRoiTags(roi_ids);
+                } else {
+                    this.roi_tags_loaded = true;
+                }
             },
         };
         sendRequest(properties);
