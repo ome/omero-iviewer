@@ -726,6 +726,9 @@ export default class RegionsList extends EventSubscriber {
             this.regions_info.data.forEach(roi => roi_ids.push(roi.id));
         }
 
+        // show loading spinner for ROI tags
+        this.roi_tags_loaded = false;
+
         // Process ROI IDs in batches to avoid request string being too long
         let batch_size = 200;
         let batch = roi_ids.splice(0, batch_size);
