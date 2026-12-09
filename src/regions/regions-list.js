@@ -145,8 +145,6 @@ export default class RegionsList extends EventSubscriber {
     sort(value) {
         this.sortAscending = this.sortBy === value ? !this.sortAscending : true;
         this.sortBy = value;
-        this.regions_info.sort_by = value;
-        this.regions_info.sort_ascending = this.sortAscending;
     }
 
     sortCss(sortBy, sortAscending, attrName) {
@@ -911,8 +909,8 @@ export default class RegionsList extends EventSubscriber {
         // So we use the same sorting logic here.
         let sortedRois = Utils.sortRois(
             this.regions_info.data,
-            this.regions_info.sort_by,
-            this.regions_info.sort_ascending,
+            this.sortBy,
+            this.sortAscending,
             this.roi_tags
         );
         // iterate over sortedRois to get the ids
