@@ -770,6 +770,15 @@ export default class RegionsList extends EventSubscriber {
                     this.loadRoiTags(roi_ids);
                 } else {
                     this.roi_tags_loaded = true;
+                    // If sortBy is "roitag", we need to trigger re-rendering of the regions list
+                    // This only happens when we have multiple pages of ROIs and we move between them
+                    // because the regions-list is first rendered BEFORE the ROI Tags are loaded
+                    if (this.sortBy === "roitag") {
+                        this.sortBy = "id";
+                        setTimeout(() => {
+                            this.sortBy = "roitag";
+                        }, 10);
+                    }
                 }
             },
         };
