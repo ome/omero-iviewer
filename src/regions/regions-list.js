@@ -145,8 +145,6 @@ export default class RegionsList extends EventSubscriber {
     sort(value) {
         this.sortAscending = this.sortBy === value ? !this.sortAscending : true;
         this.sortBy = value;
-        this.regions_info.sort_by = value;
-        this.regions_info.sort_ascending = this.sortAscending;
     }
 
     sortCss(sortBy, sortAscending, attrName) {
@@ -725,23 +723,26 @@ export default class RegionsList extends EventSubscriber {
             roi_ids = [];
             this.regions_info.data.forEach(roi => roi_ids.push(roi.id));
         }
-        // TODO: We don't want to load Tags for too many ROIs - could do batches?!
-        if (roi_ids.length > 500) {
-            console.log(`Too many ROIs (${roi_ids.length}) to load Tags!`)
-            return;
-        }
+
+        // show loading spinner for ROI tags
+        this.roi_tags_loaded = false;
+
+        // Process ROI IDs in batches to avoid request string being too long
+        let batch_size = 200;
+        let batch = roi_ids.splice(0, batch_size);
+        let remaining = roi_ids.length;
 
         // on focus, we load existing Tags
         var properties = {
             "server" : this.context.server,
-            "uri" : this.context.getPrefixedURI(IVIEWER) +"/link_annotations/?roi=" + roi_ids.join("&roi="),
+            "uri" : this.context.getPrefixedURI(IVIEWER) +"/link_annotations/?roi=" + batch.join("&roi="),
             "method" : 'GET',
             "headers" : {"X-CSRFToken" : Misc.getCookie("csrftoken")},
             "success": (rsp)=>{
                 let rsp_json = JSON.parse(rsp);
 
                 // clear existing tags, create lists...
-                roi_ids.forEach(roi_id => {
+                batch.forEach(roi_id => {
                     this.roi_tags[roi_id] = [];
                 });
 
@@ -761,7 +762,22 @@ export default class RegionsList extends EventSubscriber {
                     }
                     this.roi_tags[roi_id].push(tag);
                 });
-                this.roi_tags_loaded = true;
+
+                if (remaining > 0) {
+                    // Recursively load remaining ROI tags
+                    this.loadRoiTags(roi_ids);
+                } else {
+                    this.roi_tags_loaded = true;
+                    // If sortBy is "roitag", we need to trigger re-rendering of the regions list
+                    // This only happens when we have multiple pages of ROIs and we move between them
+                    // because the regions-list is first rendered BEFORE the ROI Tags are loaded
+                    if (this.sortBy === "roitag") {
+                        this.sortBy = "id";
+                        setTimeout(() => {
+                            this.sortBy = "roitag";
+                        }, 10);
+                    }
+                }
             },
         };
         sendRequest(properties);
@@ -893,8 +909,8 @@ export default class RegionsList extends EventSubscriber {
         // So we use the same sorting logic here.
         let sortedRois = Utils.sortRois(
             this.regions_info.data,
-            this.regions_info.sort_by,
-            this.regions_info.sort_ascending,
+            this.sortBy,
+            this.sortAscending,
             this.roi_tags
         );
         // iterate over sortedRois to get the ids
