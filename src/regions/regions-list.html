@@ -140,6 +140,7 @@
                 click.delegate="sort('roitag')"
                 show.bind="visible_columns.indexOf('roi_tags') > -1">
                 ROI Tags
+                <span title="Loading ROI Tags..." class="small_spinner" show.bind="!roi_tags_loaded"></span>
             </th>
         </thead>
 
