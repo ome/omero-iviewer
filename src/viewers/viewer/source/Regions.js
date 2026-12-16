@@ -576,6 +576,16 @@ class Regions extends Vector {
         return (visible && !deleted && belongsToDimension);
     }
 
+    // Closes any open viewer popups, such as the ShapeEditPopup
+    closeVeiwerPopups() {
+        if (!this.viewer_ || !this.viewer_.viewer_) return;
+        this.viewer_.viewer_.getOverlays().forEach(o => {
+            if (o.hideShapeEditPopup) {
+                o.hideShapeEditPopup();
+            }
+        });
+    }
+
     /**
      * Persists modified/added shapes
      *
@@ -587,6 +597,9 @@ class Regions extends Vector {
     storeRegions(roisAsJsonObject, omit_client_update) {
 
         if (typeof omit_client_update !== 'boolean') omit_client_update = false;
+
+        // e.g. shapeEditPopup will reference stale shapeId. This will clear it.
+        this.closeVeiwerPopups();
 
         try {
             var postContent = {
